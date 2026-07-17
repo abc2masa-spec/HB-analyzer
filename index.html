@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HB Analyzer">
+<meta name="theme-color" content="#f0f2f5">
+<title>Handball Analyzer v5</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f0f2f5;--surface:#ffffff;--surface2:#e8eaed;
+  --border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);
+  --text:#1a1d23;--text2:#4a5568;--text3:#9aa3b0;
+  --green:#0e9e6e;--green-dim:rgba(14,158,110,0.12);
+  --red:#d94040;--red-dim:rgba(217,64,64,0.1);
+  --amber:#c97d10;--amber-dim:rgba(201,125,16,0.12);
+  --blue:#2563eb;--blue-dim:rgba(37,99,235,0.1);
+  --teal:#0e9e8e;--teal-dim:rgba(14,158,142,0.12);
+  --purple:#7c3aed;--purple-dim:rgba(124,58,237,0.1);
+  --orange:#c2510a;--orange-dim:rgba(194,81,10,0.1);
+  --gray-dim:rgba(0,0,0,0.04);
+  --mono:'DM Mono',monospace;--sans:'Noto Sans JP',sans-serif;
+  --r:10px;--r2:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);}
+body{display:flex;flex-direction:column;height:100dvh;}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 8px;background:var(--surface);border-bottom:0.5px solid var(--border2);flex-shrink:0;}
+.hdr-title{font-size:13px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);}
+.hdr-right{display:flex;gap:6px;align-items:center;}
+.period-btn{font-family:var(--mono);font-size:11px;padding:5px 12px;border-radius:20px;border:0.5px solid var(--border2);background:var(--surface2);color:var(--text);cursor:pointer;}
+.period-btn:active{opacity:0.7;}
+.icon-btn{font-size:15px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:0.5px solid var(--border2);background:var(--surface2);cursor:pointer;color:var(--text2);}
+.icon-btn:active{opacity:0.7;}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:100;align-items:center;justify-content:center;padding:12px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border2);padding:20px;width:min(400px,96vw);max-height:90vh;overflow-y:auto;}
+.modal h2{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:16px;letter-spacing:0.08em;text-transform:uppercase;}
+.modal-row{margin-bottom:14px;}
+.modal-label{font-size:12px;color:var(--text2);margin-bottom:6px;display:block;}
+.modal-input-row{display:flex;gap:8px;align-items:center;}
+.modal input[type=number]{font-family:var(--mono);font-size:15px;padding:8px 12px;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--surface2);color:var(--text);width:80px;text-align:center;}
+.modal input[type=text]{font-family:var(--sans);font-size:13px;padding:8px 12px;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--surface2);color:var(--text);width:130px;}
+.modal-unit{font-size:12px;color:var(--text3);}
+.modal-divider{height:0.5px;background:var(--border);margin:14px 0;}
+.modal-btns{display:flex;gap:8px;margin-top:18px;}
+.modal-btn{flex:1;padding:10px;border-radius:var(--r);border:0.5px solid var(--border2);font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;background:var(--surface2);color:var(--text);}
+.modal-btn.primary{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+.modal-btn:active{opacity:0.7;}
+
+.score-bar{display:grid;grid-template-columns:1fr auto 1fr;padding:8px 12px;background:var(--surface);border-bottom:0.5px solid var(--border);flex-shrink:0;gap:6px;align-items:center;}
+.score-side{text-align:center;}
+.score-side input{font-family:var(--sans);font-size:11px;font-weight:500;color:var(--text2);background:transparent;border:none;outline:none;text-align:center;width:100%;}
+.score-num{font-family:var(--mono);font-size:46px;font-weight:500;line-height:1;color:var(--text);text-align:center;}
+.score-num.bump{animation:bump 0.22s ease;}
+@keyframes bump{0%{transform:scale(1)}50%{transform:scale(1.28)}100%{transform:scale(1)}}
+.center-block{text-align:center;}
+.vs-text{font-size:10px;color:var(--text3);font-family:var(--mono);}
+.timer-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;}
+.timer{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--text);letter-spacing:2px;}
+.timer.running{color:var(--green);}
+.timer-btns{display:flex;gap:5px;}
+.tbtn{font-family:var(--mono);font-size:10px;padding:4px 9px;border-radius:20px;border:0.5px solid var(--border2);cursor:pointer;background:var(--surface2);color:var(--text);}
+.tbtn-go{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+.tbtn-stop{background:var(--red-dim);border-color:var(--red);color:var(--red);}
+.tbtn:active{opacity:0.7;transform:scale(0.96);}
+
+.main{flex:1;overflow-y:auto;padding:10px 10px 0;display:flex;flex-direction:column;gap:8px;}
+.view{display:none;flex-direction:column;gap:8px;}
+.view.active{display:flex;}
+
+.tabs{display:flex;gap:4px;background:var(--surface);border-radius:var(--r);padding:3px;border:0.5px solid var(--border);flex-shrink:0;}
+.tab{flex:1;padding:6px;text-align:center;font-size:11px;font-weight:500;border-radius:7px;cursor:pointer;color:var(--text3);transition:all 0.15s;}
+.tab.active{background:var(--surface2);color:var(--text);border:0.5px solid var(--border2);}
+.tab:active{opacity:0.7;}
+
+/* 3-column action layout */
+.action-grid{display:grid;grid-template-columns:1fr 52px 1fr;gap:6px;align-items:start;}
+
+/* Number column */
+.num-col{display:flex;flex-direction:column;gap:0;align-items:center;background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;}
+.num-col-head{font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);text-align:center;padding:7px 4px 4px;border-bottom:0.5px solid var(--border);width:100%;}
+.sel-player{text-align:center;font-size:11px;color:var(--blue);font-family:var(--mono);font-weight:500;min-height:18px;padding:3px 0 2px;border-bottom:0.5px solid var(--border);width:100%;}
+.num-list-scroll{overflow-y:auto;width:100%;display:flex;flex-direction:column;gap:2px;padding:4px;flex:1;}
+.num-btn{width:100%;height:32px;border-radius:7px;border:0.5px solid var(--border2);background:var(--surface2);font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.1s;flex-shrink:0;}
+.num-btn:active{transform:scale(0.95);}
+.num-btn.selected{background:var(--blue-dim);border-color:var(--blue);color:var(--blue);}
+.num-col-footer{width:100%;display:flex;flex-direction:column;gap:3px;padding:4px;border-top:0.5px solid var(--border);}
+.num-add-btn{width:100%;height:26px;border-radius:7px;border:0.5px dashed var(--border2);background:transparent;font-size:16px;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.num-add-btn:active{opacity:0.7;}
+.commit-btn{width:calc(100% - 8px);margin:3px 4px 0;padding:9px 4px;border-radius:var(--r);border:0.5px solid var(--green);background:var(--green-dim);color:var(--green);font-family:var(--sans);font-size:12px;font-weight:700;cursor:pointer;letter-spacing:0.05em;}
+.commit-btn:active{opacity:0.7;transform:scale(0.97);}
+.cancel-btn{width:calc(100% - 8px);margin:3px 4px 4px;padding:5px 4px;border-radius:var(--r);border:0.5px solid var(--border2);background:transparent;color:var(--text3);font-family:var(--sans);font-size:10px;cursor:pointer;}
+.cancel-btn:active{opacity:0.7;}
+
+.panel{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;display:flex;flex-direction:column;}
+.panel-head{padding:8px 10px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.panel-name{font-size:11px;font-weight:700;color:var(--text2);}
+.panel-score{font-family:var(--mono);font-size:12px;color:var(--text);}
+.btns{padding:6px;display:flex;flex-direction:column;gap:3px;}
+
+/* Undo bar */
+.undo-bar{display:flex;justify-content:flex-end;}
+.undo-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:20px;border:0.5px solid var(--amber);background:var(--amber-dim);color:var(--amber);font-size:11px;font-weight:500;cursor:pointer;font-family:var(--sans);}
+.undo-btn:active{opacity:0.7;transform:scale(0.97);}
+.undo-last{font-size:10px;color:var(--amber);opacity:0.7;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+.cat-sep{display:flex;align-items:center;gap:6px;padding:5px 4px 3px;margin-top:2px;}
+.cat-sep-label{font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;white-space:nowrap;}
+.cat-sep-line{flex:1;height:0.5px;background:var(--border);}
+.cat-shoot .cat-sep-label{color:var(--green);}
+.cat-miss .cat-sep-label{color:var(--red);}
+.cat-defense .cat-sep-label{color:var(--blue);}
+
+.timeout-strip{margin:4px 6px 6px;padding:9px 10px;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--gray-dim);display:flex;align-items:center;justify-content:space-between;cursor:pointer;flex-shrink:0;}
+.timeout-strip:active{opacity:0.7;transform:scale(0.98);}
+.timeout-label{font-size:11px;font-weight:500;color:var(--text2);display:flex;align-items:center;gap:6px;}
+.timeout-count{font-family:var(--mono);font-size:13px;color:var(--text2);}
+
+.abtn{display:flex;align-items:center;gap:5px;padding:8px 6px;border-radius:var(--r);border:0.5px solid;cursor:pointer;font-family:var(--sans);font-size:11px;font-weight:500;transition:all 0.1s;-webkit-user-select:none;user-select:none;}
+.abtn:active{transform:scale(0.97);filter:brightness(1.2);}
+.abtn-icon{font-size:10px;width:13px;text-align:center;flex-shrink:0;font-family:var(--mono);}
+.abtn-label{flex:1;font-size:10px;}
+.abtn-count{font-family:var(--mono);font-size:11px;opacity:0.75;min-width:14px;text-align:right;}
+.abtn-goal  {background:var(--green-dim);border-color:var(--green);color:var(--green);}
+.abtn-woff  {background:var(--red-dim);border-color:var(--red);color:var(--red);}
+.abtn-saved {background:var(--amber-dim);border-color:var(--amber);color:var(--amber);}
+.abtn-7m    {background:var(--purple-dim);border-color:var(--purple);color:var(--purple);}
+.abtn-red   {background:var(--red-dim);border-color:var(--red);color:var(--red);}
+.abtn-orange{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+.abtn-blue  {background:var(--blue-dim);border-color:var(--blue);color:var(--blue);}
+.abtn-warn  {background:var(--amber-dim);border-color:var(--amber);color:var(--amber);}
+.abtn-excl  {background:var(--red-dim);border-color:var(--red);color:var(--red);}
+.abtn-disq  {background:rgba(192,57,43,0.15);border-color:#c0392b;color:#c0392b;}
+.abtn-report{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+
+/* GK strip */
+.gk-strip{margin:0 6px 6px;padding:7px 8px;border-radius:var(--r);border:0.5px solid var(--teal);background:rgba(48,212,200,0.08);}
+.gk-strip-label{font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--teal);margin-bottom:5px;}
+.gk-strip-btns{display:flex;gap:4px;margin-bottom:4px;}
+.gk-num-btn{flex:1;padding:6px 0;border-radius:7px;border:0.5px solid var(--border2);background:var(--surface2);font-family:var(--mono);font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;text-align:center;}
+.gk-num-btn:active{transform:scale(0.95);}
+.gk-num-btn.active{background:var(--teal-dim,rgba(48,212,200,0.15));border-color:var(--teal);color:var(--teal);}
+.gk-strip-current{font-size:10px;color:var(--teal);font-family:var(--mono);text-align:right;}
+.save-section{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;}
+.save-head{padding:10px 14px;border-bottom:0.5px solid var(--border);font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.08em;}
+.save-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px;}
+.save-input{font-family:var(--sans);font-size:13px;padding:9px 12px;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--surface2);color:var(--text);width:100%;}
+.save-big-btn{padding:11px;border-radius:var(--r);border:0.5px solid;font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;text-align:center;display:block;width:100%;}
+.save-big-btn.green{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+.save-big-btn.blue{background:var(--blue-dim);border-color:var(--blue);color:var(--blue);}
+.save-big-btn.orange{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+.save-big-btn:active{opacity:0.7;}
+.save-hint{font-size:10px;color:var(--text3);text-align:center;}
+.save-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;}
+.save-item{background:var(--surface2);border-radius:var(--r);border:0.5px solid var(--border);padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;}
+.save-item:active{opacity:0.7;}
+.save-item-info{flex:1;}
+.save-item-name{font-size:12px;font-weight:500;color:var(--text);}
+.save-item-date{font-size:10px;color:var(--text3);margin-top:2px;}
+.save-item-score{font-family:var(--mono);font-size:14px;color:var(--teal);white-space:nowrap;}
+.save-item-del{font-size:13px;color:var(--text3);padding:4px 6px;cursor:pointer;flex-shrink:0;}
+.save-item-del:active{color:var(--red);}
+.save-empty{text-align:center;padding:20px;font-size:12px;color:var(--text3);}
+
+/* ── Stats 新2カラムレイアウト ── */
+.st-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:var(--surface);border-radius:var(--r);border:0.5px solid var(--border2);padding:8px 12px;gap:4px;position:sticky;top:0;z-index:10;}
+.st-team-name{font-size:13px;font-weight:700;color:var(--text);text-align:center;}
+.st-center-label{font-size:10px;color:var(--text3);text-align:center;min-width:20px;}
+.st-block{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;}
+.st-block-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text2);padding:6px 12px;background:var(--surface2);border-bottom:0.5px solid var(--border);}
+.st-row{display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;padding:7px 12px;border-bottom:0.5px solid var(--border);gap:4px;}
+.st-row:last-child{border-bottom:none;}
+.st-row.big{padding:10px 12px;}
+.st-row-label{font-size:10px;color:var(--text3);text-align:center;white-space:nowrap;}
+.st-val-a{font-family:var(--mono);font-size:15px;font-weight:500;color:var(--text);text-align:left;}
+.st-val-b{font-family:var(--mono);font-size:15px;font-weight:500;color:var(--text);text-align:right;}
+.st-val-a.big-num,.st-val-b.big-num{font-size:20px;}
+.st-val-a.sub,.st-val-b.sub{font-size:10px;font-weight:400;color:var(--text3);}
+.st-val-a.green,.st-val-b.green{color:var(--green);}
+.st-val-a.red,.st-val-b.red{color:var(--red);}
+.st-val-a.amber,.st-val-b.amber{color:var(--amber);}
+.st-val-a.orange,.st-val-b.orange{color:var(--orange);}
+.st-val-a.teal,.st-val-b.teal{color:var(--teal);}
+/* GK別成績 */
+.st-gk-cols{display:grid;grid-template-columns:1fr 0.5px 1fr;}
+.st-gk-divider{background:var(--border);}
+.st-gk-col{padding:8px 10px;display:flex;flex-direction:column;gap:5px;}
+.st-gk-row{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:7px;border:0.5px solid var(--border);}
+.st-gk-row.playing{border-color:var(--teal);background:rgba(14,158,142,0.06);}
+.st-gk-num{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text);}
+.st-gk-badge{font-size:8px;color:var(--teal);border:0.5px solid var(--teal);border-radius:10px;padding:1px 5px;}
+.st-gk-stats{display:flex;gap:8px;align-items:center;}
+.st-gk-stat{text-align:center;}
+.st-gk-sv{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--teal);}
+.st-gk-gl{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--red);}
+.st-gk-lbl{font-size:8px;color:var(--text3);}
+/* 旧CSSとの互換（updateStatsで参照されるID保護） */
+.gk-panel,.gk-top,.gk-side,.gk-rate,.gk-detail,.gk-footer,.gk-center-label,.gk-current{display:none !important;}
+
+/* Log */
+.log-wrap{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;}
+.log-head{padding:7px 10px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.log-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);}
+.log-btns-row{display:flex;gap:5px;}
+.log-btn{font-size:11px;padding:4px 9px;border-radius:20px;border:0.5px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;}
+.log-btn:active{opacity:0.7;}
+.log-scroll{overflow-y:auto;}
+.log-empty{text-align:center;padding:18px;font-size:12px;color:var(--text3);}
+.log-header-row{display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--surface2);border-bottom:0.5px solid var(--border);}
+.log-row{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:0.5px solid var(--border);}
+.log-row:last-child{border-bottom:none;}
+.log-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.log-t{font-family:var(--mono);font-size:9px;color:var(--text3);min-width:48px;}
+.log-tm{font-size:10px;font-weight:500;color:var(--text2);min-width:52px;}
+.log-num{font-family:var(--mono);font-size:10px;color:var(--blue);min-width:24px;}
+.log-ev{font-size:10px;color:var(--text3);flex:1;}
+.log-score{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text);min-width:36px;text-align:center;}
+.log-gk{font-family:var(--mono);font-size:9px;color:var(--teal);min-width:60px;}
+.log-row-gk{background:rgba(14,158,142,0.06);}
+
+/* ── 個人成績 ── */
+.player-header{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex-shrink:0;}
+.player-team-col{background:var(--surface);border-radius:var(--r);border:0.5px solid var(--border2);padding:7px 10px;font-size:12px;font-weight:700;color:var(--text);text-align:center;}
+.player-body{display:grid;grid-template-columns:1fr 4px 1fr;gap:0;flex:1;}
+.player-divider{background:var(--border2);}
+.player-table-wrap{overflow:hidden;background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);}
+.player-scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.player-table{width:100%;border-collapse:collapse;font-size:10px;}
+.player-table th{background:var(--surface2);color:var(--text3);font-size:8px;font-weight:600;text-align:center;padding:4px 3px;border-bottom:0.5px solid var(--border);border-right:0.5px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:5;}
+.player-table th:first-child{position:sticky;left:0;z-index:10;background:var(--surface2);min-width:30px;}
+.player-table td{text-align:center;padding:5px 3px;border-bottom:0.5px solid var(--border);border-right:0.5px solid var(--border);font-family:var(--mono);font-size:10px;color:var(--text);white-space:nowrap;}
+.player-table td:first-child{position:sticky;left:0;background:var(--surface);font-weight:600;color:var(--text2);min-width:30px;z-index:4;}
+.player-table tr:last-child td{border-bottom:none;}
+.player-table td.has-val{color:var(--text);font-weight:500;}
+.player-table td.goal-val{color:var(--green);font-weight:700;}
+.player-table td.miss-val{color:var(--red);}
+.player-table td.warn-val{color:var(--amber);}
+.player-table td.teal-val{color:var(--teal);}
+.player-table tr.gk-row td:first-child{color:var(--teal);}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:0.5px solid var(--border2);border-radius:20px;padding:8px 18px;font-size:12px;color:var(--text);opacity:0;transition:all 0.3s;z-index:200;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+@media(min-width:768px){
+  .hdr{padding:12px 20px 10px;}.score-bar{padding:10px 20px;}.main{padding:12px 16px 0;}
+  .score-num{font-size:56px;}.action-grid{grid-template-columns:1fr 60px 1fr;}.num-btn{width:50px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>⚙ 設定</h2>
+    <div class="modal-row">
+      <label class="modal-label">ハーフの時間</label>
+      <div class="modal-input-row">
+        <input type="number" id="setMinutes" value="30" min="1" max="99"/>
+        <span class="modal-unit">分</span>
+      </div>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="modal-row">
+      <label class="modal-label">チーム名</label>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+        <input type="text" id="setName1" value="チームA"/>
+        <span class="modal-unit">vs</span>
+        <input type="text" id="setName2" value="チームB"/>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="closeSettings()">キャンセル</button>
+      <button class="modal-btn primary" onclick="applySettings()">適用</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add player number modal -->
+<div class="modal-overlay" id="numModal">
+  <div class="modal" style="width:min(260px,90vw);">
+    <h2>背番号を追加</h2>
+    <div class="modal-row">
+      <label class="modal-label">背番号（1〜99）</label>
+      <input type="number" id="numInput" min="1" max="99" placeholder="例：4" style="width:100px;font-size:22px;"/>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="closeNumModal()">キャンセル</button>
+      <button class="modal-btn primary" onclick="addPlayerNum()">追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="hdr">
+  <div class="hdr-title">🤾 HB Analyzer</div>
+  <div class="hdr-right">
+    <button class="period-btn" id="periodBtn" onclick="togglePeriod()">前半</button>
+    <button class="icon-btn" onclick="openSettings()">⚙</button>
+  </div>
+</div>
+
+<!-- Score bar -->
+<div class="score-bar">
+  <div class="score-side">
+    <input id="name1" value="チームA" oninput="syncNames()"/>
+    <div class="score-num" id="sA">0</div>
+  </div>
+  <div class="center-block">
+    <div class="vs-text">VS</div>
+    <div class="timer-wrap">
+      <div class="timer" id="timerEl">30:00</div>
+      <div class="timer-btns">
+        <button class="tbtn tbtn-go" id="btnGo" onclick="startTimer()">▶ GO</button>
+        <button class="tbtn tbtn-stop" id="btnStop" onclick="stopTimer()" style="display:none">■ STOP</button>
+        <button class="tbtn" onclick="resetTimer()">↺</button>
+      </div>
+    </div>
+  </div>
+  <div class="score-side">
+    <input id="name2" value="チームB" oninput="syncNames()"/>
+    <div class="score-num" id="sB">0</div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('actions',this)">アクション</div>
+    <div class="tab" onclick="switchTab('stats',this)">統計</div>
+    <div class="tab" onclick="switchTab('log',this)">ログ</div>
+    <div class="tab" onclick="switchTab('player',this)">個人</div>
+    <div class="tab" onclick="switchTab('save',this)">保存</div>
+  </div>
+
+  <!-- Actions -->
+  <div class="view active" id="view-actions">
+    <div class="undo-bar">
+      <button class="undo-btn" onclick="undo()">
+        <span>↩ 取り消す</span>
+        <span class="undo-last" id="undoHint">—</span>
+      </button>
+    </div>
+    <div class="action-grid">
+
+      <!-- Team A -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-name" id="pnA">チームA</span>
+          <span class="panel-score" id="psA">0点</span>
+        </div>
+        <div class="btns">
+          <div class="cat-sep cat-shoot"><span class="cat-sep-label">シュート</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-goal"  onclick="act(1,'ゴール',true)">      <span class="abtn-icon">◎</span><span class="abtn-label">ゴール</span>    <span class="abtn-count" id="c1goal">0</span></button>
+          <button class="abtn abtn-woff"  onclick="act(1,'枠外',false)">       <span class="abtn-icon">×</span><span class="abtn-label">枠外</span>      <span class="abtn-count" id="c1woff">0</span></button>
+          <button class="abtn abtn-saved" onclick="act(1,'被セーブ',false)">   <span class="abtn-icon">▣</span><span class="abtn-label">被セーブ</span>  <span class="abtn-count" id="c1saved">0</span></button>
+          <button class="abtn abtn-7m"    onclick="act(1,'7mTH獲得',false)">   <span class="abtn-icon">7</span><span class="abtn-label">7mTH獲得</span>  <span class="abtn-count" id="c17m">0</span></button>
+          <div class="cat-sep cat-miss"><span class="cat-sep-label">ミス</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-red"    onclick="act(1,'ステップ',false)">              <span class="abtn-icon">S</span><span class="abtn-label">ステップ</span>    <span class="abtn-count" id="c1step">0</span></button>
+          <button class="abtn abtn-orange" onclick="act(1,'オフェンシブファール',false)">  <span class="abtn-icon">F</span><span class="abtn-label">OFファール</span>  <span class="abtn-count" id="c1ofoul">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(1,'パスミス',false)">              <span class="abtn-icon">P</span><span class="abtn-label">パスミス</span>    <span class="abtn-count" id="c1pass">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(1,'ドリブルミス',false)">          <span class="abtn-icon">D</span><span class="abtn-label">ドリブルミス</span><span class="abtn-count" id="c1drib">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(1,'キック',false)">                <span class="abtn-icon">K</span><span class="abtn-label">キック</span>      <span class="abtn-count" id="c1kick">0</span></button>
+          <button class="abtn abtn-blue"   onclick="act(1,'被スティール',false)">          <span class="abtn-icon">→</span><span class="abtn-label">被スティール</span><span class="abtn-count" id="c1bsteal">0</span></button>
+          <div class="cat-sep cat-defense"><span class="cat-sep-label">防御</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-warn"   onclick="act(1,'警告',false)">    <span class="abtn-icon">!</span><span class="abtn-label">警告</span>      <span class="abtn-count" id="c1warn">0</span></button>
+          <button class="abtn abtn-excl"   onclick="act(1,'退場',false)">    <span class="abtn-icon">2</span><span class="abtn-label">退場(2分)</span><span class="abtn-count" id="c1excl">0</span></button>
+          <button class="abtn abtn-disq"   onclick="act(1,'失格',false)">    <span class="abtn-icon">R</span><span class="abtn-label">失格</span>      <span class="abtn-count" id="c1disq">0</span></button>
+          <button class="abtn abtn-report" onclick="act(1,'報告書',false)">  <span class="abtn-icon">✎</span><span class="abtn-label">報告書</span>    <span class="abtn-count" id="c1rep">0</span></button>
+        </div>
+        <div class="timeout-strip" onclick="act(1,'タイムアウト',false)">
+          <span class="timeout-label"><span style="font-size:13px">⏸</span> タイムアウト</span>
+          <span class="timeout-count" id="c1to">0</span>
+        </div>
+        <div class="gk-strip">
+          <div class="gk-strip-label">出場GK</div>
+          <div class="gk-strip-btns">
+            <button class="gk-num-btn" id="gk1-1"  onclick="setGK(1,1)">1</button>
+            <button class="gk-num-btn" id="gk1-12" onclick="setGK(1,12)">12</button>
+            <button class="gk-num-btn" id="gk1-16" onclick="setGK(1,16)">16</button>
+            <button class="gk-num-btn" id="gk1-21" onclick="setGK(1,21)">21</button>
+          </div>
+          <div class="gk-strip-current" id="gk1-current">未選択</div>
+        </div>
+      </div>
+
+      <!-- Number column -->
+      <div class="num-col">
+        <div class="num-col-head" id="numPanelHeader">#</div>
+        <div class="sel-player" id="selPlayerLabel">—</div>
+        <button id="commitBtn" class="commit-btn" onclick="commitAction()" style="display:none">入力</button>
+        <button id="cancelBtn" class="cancel-btn" onclick="cancelAction()" style="display:none">✕ 取消</button>
+        <div id="numList" class="num-list-scroll"></div>
+        <div class="num-col-footer">
+          <button class="num-add-btn" onclick="openNumModal()">＋</button>
+        </div>
+      </div>
+
+      <!-- Team B -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-name" id="pnB">チームB</span>
+          <span class="panel-score" id="psB">0点</span>
+        </div>
+        <div class="btns">
+          <div class="cat-sep cat-shoot"><span class="cat-sep-label">シュート</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-goal"  onclick="act(2,'ゴール',true)">      <span class="abtn-icon">◎</span><span class="abtn-label">ゴール</span>    <span class="abtn-count" id="c2goal">0</span></button>
+          <button class="abtn abtn-woff"  onclick="act(2,'枠外',false)">       <span class="abtn-icon">×</span><span class="abtn-label">枠外</span>      <span class="abtn-count" id="c2woff">0</span></button>
+          <button class="abtn abtn-saved" onclick="act(2,'被セーブ',false)">   <span class="abtn-icon">▣</span><span class="abtn-label">被セーブ</span>  <span class="abtn-count" id="c2saved">0</span></button>
+          <button class="abtn abtn-7m"    onclick="act(2,'7mTH獲得',false)">   <span class="abtn-icon">7</span><span class="abtn-label">7mTH獲得</span>  <span class="abtn-count" id="c27m">0</span></button>
+          <div class="cat-sep cat-miss"><span class="cat-sep-label">ミス</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-red"    onclick="act(2,'ステップ',false)">              <span class="abtn-icon">S</span><span class="abtn-label">ステップ</span>    <span class="abtn-count" id="c2step">0</span></button>
+          <button class="abtn abtn-orange" onclick="act(2,'オフェンシブファール',false)">  <span class="abtn-icon">F</span><span class="abtn-label">OFファール</span>  <span class="abtn-count" id="c2ofoul">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(2,'パスミス',false)">              <span class="abtn-icon">P</span><span class="abtn-label">パスミス</span>    <span class="abtn-count" id="c2pass">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(2,'ドリブルミス',false)">          <span class="abtn-icon">D</span><span class="abtn-label">ドリブルミス</span><span class="abtn-count" id="c2drib">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(2,'キック',false)">                <span class="abtn-icon">K</span><span class="abtn-label">キック</span>      <span class="abtn-count" id="c2kick">0</span></button>
+          <button class="abtn abtn-blue"   onclick="act(2,'被スティール',false)">          <span class="abtn-icon">→</span><span class="abtn-label">被スティール</span><span class="abtn-count" id="c2bsteal">0</span></button>
+          <div class="cat-sep cat-defense"><span class="cat-sep-label">防御</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-warn"   onclick="act(2,'警告',false)">    <span class="abtn-icon">!</span><span class="abtn-label">警告</span>      <span class="abtn-count" id="c2warn">0</span></button>
+          <button class="abtn abtn-excl"   onclick="act(2,'退場',false)">    <span class="abtn-icon">2</span><span class="abtn-label">退場(2分)</span><span class="abtn-count" id="c2excl">0</span></button>
+          <button class="abtn abtn-disq"   onclick="act(2,'失格',false)">    <span class="abtn-icon">R</span><span class="abtn-label">失格</span>      <span class="abtn-count" id="c2disq">0</span></button>
+          <button class="abtn abtn-report" onclick="act(2,'報告書',false)">  <span class="abtn-icon">✎</span><span class="abtn-label">報告書</span>    <span class="abtn-count" id="c2rep">0</span></button>
+        </div>
+        <div class="timeout-strip" onclick="act(2,'タイムアウト',false)">
+          <span class="timeout-label"><span style="font-size:13px">⏸</span> タイムアウト</span>
+          <span class="timeout-count" id="c2to">0</span>
+        </div>
+        <div class="gk-strip">
+          <div class="gk-strip-label">出場GK</div>
+          <div class="gk-strip-btns">
+            <button class="gk-num-btn" id="gk2-1"  onclick="setGK(2,1)">1</button>
+            <button class="gk-num-btn" id="gk2-12" onclick="setGK(2,12)">12</button>
+            <button class="gk-num-btn" id="gk2-16" onclick="setGK(2,16)">16</button>
+            <button class="gk-num-btn" id="gk2-21" onclick="setGK(2,21)">21</button>
+          </div>
+          <div class="gk-strip-current" id="gk2-current">未選択</div>
+        </div>
+      </div>
+    </div>
+    <div style="height:10px"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="view" id="view-stats">
+
+    <!-- 固定ヘッダー：チーム名 -->
+    <div class="st-header">
+      <div class="st-team-name" id="st-name1">チームA</div>
+      <div class="st-center-label">―</div>
+      <div class="st-team-name" id="st-name2">チームB</div>
+    </div>
+
+    <!-- スコア -->
+    <div class="st-block">
+      <div class="st-block-title">得点</div>
+      <div class="st-row big">
+        <div class="st-val-a big-num green" id="st-sA">0</div>
+        <div class="st-row-label">得点</div>
+        <div class="st-val-b big-num green" id="st-sB">0</div>
+      </div>
+    </div>
+
+    <!-- GKセーブ率 -->
+    <div class="st-block">
+      <div class="st-block-title">GK セーブ率</div>
+      <div class="st-row"><div class="st-val-a big-num teal" id="gk-rate1">—</div><div class="st-row-label">セーブ率</div><div class="st-val-b big-num teal" id="gk-rate2">—</div></div>
+      <div class="st-row"><div class="st-val-a" id="gk-detail1-sv">0</div><div class="st-row-label">セーブ数</div><div class="st-val-b" id="gk-detail2-sv">0</div></div>
+      <div class="st-row"><div class="st-val-a" id="gk-detail1-gl">0</div><div class="st-row-label">失点</div><div class="st-val-b" id="gk-detail2-gl">0</div></div>
+      <div class="st-row"><div class="st-val-a sub teal" id="gk-now1">—</div><div class="st-row-label">出場GK</div><div class="st-val-b sub teal" id="gk-now2">—</div></div>
+    </div>
+
+    <!-- GK別成績 -->
+    <div class="st-block">
+      <div class="st-block-title">GK別成績</div>
+      <div class="st-gk-cols">
+        <div class="st-gk-col" id="gkColA"></div>
+        <div class="st-gk-divider"></div>
+        <div class="st-gk-col" id="gkColB"></div>
+      </div>
+    </div>
+
+    <!-- シュート分析 -->
+    <div class="st-block">
+      <div class="st-block-title">シュート分析</div>
+      <div class="st-row"><div class="st-val-a big-num" id="shots1">0</div><div class="st-row-label">総シュート</div><div class="st-val-b big-num" id="shots2">0</div></div>
+      <div class="st-row"><div class="st-val-a sub" id="ssub1">G:0 枠:0 S:0</div><div class="st-row-label">内訳</div><div class="st-val-b sub" id="ssub2">G:0 枠:0 S:0</div></div>
+      <div class="st-row"><div class="st-val-a big-num green" id="rate1">—</div><div class="st-row-label">決定率</div><div class="st-val-b big-num green" id="rate2">—</div></div>
+      <div class="st-row"><div class="st-val-a sub" id="rsub1">—</div><div class="st-row-label">G/シュート</div><div class="st-val-b sub" id="rsub2">—</div></div>
+      <div class="st-row"><div class="st-val-a" id="c17m-st">0</div><div class="st-row-label">7mTH獲得</div><div class="st-val-b" id="c27m-st">0</div></div>
+    </div>
+
+    <!-- 攻撃効率 -->
+    <div class="st-block">
+      <div class="st-block-title">攻撃効率</div>
+      <div class="st-row"><div class="st-val-a big-num" id="st1atk">0</div><div class="st-row-label">攻撃回数</div><div class="st-val-b big-num" id="st2atk">0</div></div>
+      <div class="st-row"><div class="st-val-a big-num green" id="st1srate">—</div><div class="st-row-label">攻撃成功率</div><div class="st-val-b big-num green" id="st2srate">—</div></div>
+      <div class="st-row"><div class="st-val-a sub" style="font-size:8px;color:var(--text3)">得点÷攻撃回数</div><div class="st-row-label"></div><div class="st-val-b sub" style="font-size:8px;color:var(--text3)">得点÷攻撃回数</div></div>
+      <div class="st-row"><div class="st-val-a big-num red" id="st1mrate">—</div><div class="st-row-label">ミス率</div><div class="st-val-b big-num red" id="st2mrate">—</div></div>
+    </div>
+
+    <!-- ミス分析 -->
+    <div class="st-block">
+      <div class="st-block-title">ミス分析</div>
+      <div class="st-row"><div class="st-val-a big-num red" id="st1miss">0</div><div class="st-row-label">ミス合計</div><div class="st-val-b big-num red" id="st2miss">0</div></div>
+      <div class="st-row"><div class="st-val-a" id="st1step">0</div><div class="st-row-label">ステップ</div><div class="st-val-b" id="st2step">0</div></div>
+      <div class="st-row"><div class="st-val-a" id="st1ofoul">0</div><div class="st-row-label">OFファール</div><div class="st-val-b" id="st2ofoul">0</div></div>
+      <div class="st-row"><div class="st-val-a" id="st1pass">0</div><div class="st-row-label">パスミス</div><div class="st-val-b" id="st2pass">0</div></div>
+      <div class="st-row"><div class="st-val-a" id="st1drib">0</div><div class="st-row-label">ドリブルミス</div><div class="st-val-b" id="st2drib">0</div></div>
+      <div class="st-row"><div class="st-val-a" id="st1kick">0</div><div class="st-row-label">キック</div><div class="st-val-b" id="st2kick">0</div></div>
+      <div class="st-row"><div class="st-val-a" id="st1bsteal">0</div><div class="st-row-label">被スティール</div><div class="st-val-b" id="st2bsteal">0</div></div>
+    </div>
+
+    <!-- 規律 -->
+    <div class="st-block">
+      <div class="st-block-title">規律</div>
+      <div class="st-row"><div class="st-val-a amber" id="ds1warn">0</div><div class="st-row-label">警告</div><div class="st-val-b amber" id="ds2warn">0</div></div>
+      <div class="st-row"><div class="st-val-a red" id="ds1excl">0</div><div class="st-row-label">退場（2分）</div><div class="st-val-b red" id="ds2excl">0</div></div>
+      <div class="st-row"><div class="st-val-a" style="color:#a83223" id="ds1disq">0</div><div class="st-row-label">失格</div><div class="st-val-b" style="color:#a83223" id="ds2disq">0</div></div>
+      <div class="st-row"><div class="st-val-a orange" id="ds1rep">0</div><div class="st-row-label">報告書</div><div class="st-val-b orange" id="ds2rep">0</div></div>
+    </div>
+
+    <div style="height:10px"></div>
+  </div>
+
+  <!-- Log -->
+  <div class="view" id="view-log">
+    <div class="log-wrap">
+      <div class="log-head">
+        <div class="log-title">Event Log（<span id="logCount">0</span>件）</div>
+        <div class="log-btns-row"><button class="log-btn" onclick="exportCSV()">↓ CSV</button></div>
+      </div>
+      <div class="log-scroll" style="max-height:calc(100dvh - 260px)">
+        <div class="log-header-row">
+          <div class="log-dot" style="width:6px;flex-shrink:0"></div>
+          <div class="log-t" style="color:var(--text3);font-size:9px;">時間</div>
+          <div class="log-tm" style="color:var(--text3);font-size:9px;">チーム</div>
+          <div class="log-num" style="color:var(--text3);font-size:9px;">#</div>
+          <div class="log-ev" style="color:var(--text3);font-size:9px;">アクション</div>
+          <div class="log-score" style="color:var(--text3);font-size:9px;">得点</div>
+          <div class="log-gk" style="color:var(--text3);font-size:9px;">出場GK</div>
+        </div>
+        <div class="log-empty" id="logEmpty">イベントがまだありません</div>
+        <div id="logInner"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Stats -->
+  <div class="view" id="view-player">
+    <div class="player-header">
+      <div class="player-team-col" id="ph-team1">チームA</div>
+      <div class="player-team-col" id="ph-team2">チームB</div>
+    </div>
+    <div class="player-body">
+      <!-- チームA テーブル -->
+      <div class="player-table-wrap">
+        <div class="player-scroll-x">
+          <table class="player-table" id="playerTableA"></table>
+        </div>
+      </div>
+      <!-- 中央仕切り -->
+      <div class="player-divider"></div>
+      <!-- チームB テーブル -->
+      <div class="player-table-wrap">
+        <div class="player-scroll-x">
+          <table class="player-table" id="playerTableB"></table>
+        </div>
+      </div>
+    </div>
+    <div style="height:10px"></div>
+  </div>
+
+  <!-- Save -->
+  <div class="view" id="view-save">
+    <div class="save-section">
+      <div class="save-head">💾 試合データを保存</div>
+      <div class="save-body">
+        <input class="save-input" id="saveNameInput" placeholder="保存名（例：vs ○○高校 前半）"/>
+        <button class="save-big-btn green" onclick="saveData()">この試合を保存する</button>
+        <button class="save-big-btn orange" onclick="exportCSV()">CSV でエクスポート（Excel用）</button>
+        <div class="save-hint">※保存データはこの端末のブラウザに記録されます</div>
+      </div>
+    </div>
+    <div class="save-section">
+      <div class="save-head">📂 保存済みデータ（タップで読み込み）</div>
+      <div class="save-body" style="padding:10px 14px;">
+        <div class="save-list" id="saveList"><div class="save-empty">保存済みデータはありません</div></div>
+      </div>
+    </div>
+    <div style="height:10px"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let halfMin=30,sec=0,running=false,iv=null,period=1;
+let sA=0,sB=0,log=[];
+const C={};
+const KEYS=['goal','woff','saved','7m','step','ofoul','pass','drib','kick','bsteal','warn','excl','disq','rep','to'];
+KEYS.forEach(k=>{C['1'+k]=0;C['2'+k]=0;});
+const actKey={'ゴール':'goal','枠外':'woff','被セーブ':'saved','7mTH獲得':'7m','ステップ':'step','オフェンシブファール':'ofoul','パスミス':'pass','ドリブルミス':'drib','キック':'kick','被スティール':'bsteal','警告':'warn','退場':'excl','失格':'disq','報告書':'rep','タイムアウト':'to'};
+const dotCol={'ゴール':'#1fbe89','枠外':'#f05050','被セーブ':'#f5a623','7mTH獲得':'#a47fff','ステップ':'#f05050','オフェンシブファール':'#ff7c3a','パスミス':'#f05050','ドリブルミス':'#f05050','キック':'#f05050','被スティール':'#4a9eff','警告':'#f5a623','退場':'#f05050','失格':'#c0392b','報告書':'#ff7c3a','タイムアウト':'#545d72'};
+
+let playerNums=Array.from({length:20},(_,i)=>String(i+1));
+let selectedNum=null;
+
+// GK管理
+const GK_NUMS=[1,12,16,21];
+let currentGK={1:null, 2:null}; // 各チームの現在出場GK番号
+// GKごとの成績: {チーム_背番号: {saves:0, goals:0}}
+let gkStats={};
+GK_NUMS.forEach(n=>{gkStats['1_'+n]={saves:0,goals:0};gkStats['2_'+n]={saves:0,goals:0};});
+
+function setGK(team, num){
+  currentGK[team]=num;
+  // ボタンのハイライト更新
+  GK_NUMS.forEach(n=>{
+    const btn=document.getElementById('gk'+team+'-'+n);
+    if(btn)btn.classList.toggle('active', n===num);
+  });
+  const cur=document.getElementById('gk'+team+'-current');
+  if(cur)cur.textContent='#'+num+' 出場中';
+  // ログに記録
+  const t=fmt(sec);
+  const ph=period===1?'前半':'後半';
+  const teamName=team===1?n1():n2();
+  log.unshift({team,teamName,action:'GK交代 #'+num,t,ph,isGoal:false,playerNum:num,isGKChange:true,
+    scoreA:sA, scoreB:sB, gk1:currentGK[1], gk2:currentGK[2]});
+  renderLog();updateStats();autoSave();
+  showToast(teamName+' GK #'+num+' 出場');
+}
+
+// Timer（カウントアップ）
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function startTimer(){if(running)return;running=true;document.getElementById('btnGo').style.display='none';document.getElementById('btnStop').style.display='';document.getElementById('timerEl').classList.add('running');iv=setInterval(()=>{if(sec<halfMin*60){sec++;tick();}else stopTimer();},1000);}
+function stopTimer(){running=false;clearInterval(iv);document.getElementById('btnGo').style.display='';document.getElementById('btnStop').style.display='none';document.getElementById('timerEl').classList.remove('running');}
+function resetTimer(){stopTimer();sec=0;tick();}
+function tick(){document.getElementById('timerEl').textContent=fmt(sec);}
+function togglePeriod(){period=period===1?2:1;document.getElementById('periodBtn').textContent=period===1?'前半':'後半';resetTimer();}
+
+// Names
+function n1(){return document.getElementById('name1').value||'チームA';}
+function n2(){return document.getElementById('name2').value||'チームB';}
+function setEl(id,val){const e=document.getElementById(id);if(e)e.textContent=val;}
+function setHtml(id,val){const e=document.getElementById(id);if(e)e.innerHTML=val;}
+function syncNames(){
+  setEl('pnA',n1());setEl('pnB',n2());
+  setEl('disc-title1',n1());setEl('disc-title2',n2());
+  updateStats();
+}
+
+// Player numbers
+function renderNumList(){
+  document.getElementById('numList').innerHTML=playerNums.map(n=>
+    `<button class="num-btn${selectedNum===n?' selected':''}" onclick="selectNum('${n}')">${n}</button>`
+  ).join('');
+}
+function selectNum(n){
+  selectedNum=(selectedNum===n)?null:n;
+  renderNumList();
+  updateNumPanel();
+}
+function clearSelectedNum(){selectedNum=null;renderNumList();updateNumPanel();}
+function openNumModal(){document.getElementById('numInput').value='';document.getElementById('numModal').classList.add('open');setTimeout(()=>document.getElementById('numInput').focus(),150);}
+function closeNumModal(){document.getElementById('numModal').classList.remove('open');}
+function addPlayerNum(){
+  const v=parseInt(document.getElementById('numInput').value);
+  if(!v||v<1||v>99){showToast('1〜99の数字を入力してください');return;}
+  const s=String(v);
+  if(!playerNums.includes(s)){playerNums.push(s);playerNums.sort((a,b)=>parseInt(a)-parseInt(b));}
+  closeNumModal();renderNumList();
+}
+
+// Pending action state
+let pending=null; // {team, action, isGoal, t, ph}
+
+// Actions
+function bump(id){const el=document.getElementById(id);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
+
+function act(team,action,isGoal){
+  // Step1: アクションボタンが押されたら待機状態に入る
+  const elapsed=sec;
+  const t=fmt(elapsed);
+  const ph=period===1?'前半':'後半';
+  pending={team,action,isGoal,t,ph};
+  selectedNum=null;
+  renderNumList();
+  updateNumPanel();
+  showToast('#番号を選んで「入力」を押してください');
+}
+
+function updateNumPanel(){
+  const header=document.getElementById('numPanelHeader');
+  const commitBtn=document.getElementById('commitBtn');
+  const cancelBtn=document.getElementById('cancelBtn');
+  const selLabel=document.getElementById('selPlayerLabel');
+  if(!header||!commitBtn||!cancelBtn)return;
+  if(pending){
+    const teamName=pending.team===1?n1():n2();
+    header.textContent=teamName+' ／ '+pending.action;
+    header.style.color='var(--amber)';
+    commitBtn.style.display='';
+    cancelBtn.style.display='';
+  }else{
+    header.textContent='#';
+    header.style.color='';
+    commitBtn.style.display='none';
+    cancelBtn.style.display='none';
+  }
+  if(selLabel)selLabel.textContent=selectedNum?'#'+selectedNum:'—';
+}
+
+function commitAction(){
+  if(!pending){showToast('アクションを先に選んでください');return;}
+  const {team,action,isGoal,t,ph}=pending;
+  const k=actKey[action];
+  C[team+k]++;
+  document.getElementById('c'+team+k).textContent=C[team+k];
+  if(isGoal){
+    if(team===1){sA++;document.getElementById('sA').textContent=sA;document.getElementById('psA').textContent=sA+'点';bump('sA');}
+    else{sB++;document.getElementById('sB').textContent=sB;document.getElementById('psB').textContent=sB+'点';bump('sB');}
+  }
+  log.unshift({team,teamName:team===1?n1():n2(),action,t,ph,isGoal,playerNum:selectedNum,
+    scoreA:sA, scoreB:sB, gk1:currentGK[1], gk2:currentGK[2]});
+  // GK別統計を更新（相手チームのGKが対象）
+  const oppTeam = team===1?2:1;
+  const oppGK = currentGK[oppTeam];
+  if(oppGK){
+    const key=oppTeam+'_'+oppGK;
+    if(!gkStats[key])gkStats[key]={saves:0,goals:0};
+    if(action==='被セーブ') gkStats[key].saves++;
+    if(action==='ゴール')   gkStats[key].goals++;
+  }
+  const numStr=selectedNum?'#'+selectedNum+' ':'';
+  showToast(numStr+(team===1?n1():n2())+' '+action+' を記録しました');
+  pending=null;selectedNum=null;
+  renderNumList();updateNumPanel();
+  updateUndoHint();renderLog();updateStats();
+  autoSave(); // ← 記録のたびに自動バックアップ
+}
+
+function cancelAction(){
+  pending=null;selectedNum=null;
+  renderNumList();updateNumPanel();
+  showToast('キャンセルしました');
+}
+
+// Undo
+function undo(){
+  if(!log.length){showToast('取り消せるイベントがありません');return;}
+  const e=log.shift();
+  const k=actKey[e.action];
+  C[e.team+k]=Math.max(0,C[e.team+k]-1);
+  document.getElementById('c'+e.team+k).textContent=C[e.team+k];
+  if(e.isGoal){
+    if(e.team===1){sA=Math.max(0,sA-1);document.getElementById('sA').textContent=sA;document.getElementById('psA').textContent=sA+'点';}
+    else{sB=Math.max(0,sB-1);document.getElementById('sB').textContent=sB;document.getElementById('psB').textContent=sB+'点';}
+  }
+  showToast('「'+(e.playerNum?'#'+e.playerNum+' ':'')+e.action+'」を取り消しました');
+  updateUndoHint();renderLog();updateStats();
+}
+function updateUndoHint(){
+  const el=document.getElementById('undoHint');
+  if(!log.length){el.textContent='—';return;}
+  const e=log[0];
+  el.textContent=(e.playerNum?'#'+e.playerNum+' ':'')+e.teamName+' '+e.action;
+}
+
+// Log
+function renderLog(){
+  const inner=document.getElementById('logInner');
+  const empty=document.getElementById('logEmpty');
+  document.getElementById('logCount').textContent=log.length;
+  if(!log.length){empty.style.display='';inner.innerHTML='';return;}
+  empty.style.display='none';
+  inner.innerHTML=log.map(e=>{
+    const scoreStr=(e.scoreA!=null&&e.scoreB!=null)?
+      '<span style="color:var(--green);font-weight:700">'+e.scoreA+'</span>'+
+      '<span style="color:var(--text3)">-</span>'+
+      '<span style="color:var(--red);font-weight:700">'+e.scoreB+'</span>':'—';
+    const gk1str=e.gk1?'A#'+e.gk1:'';
+    const gk2str=e.gk2?'B#'+e.gk2:'';
+    const gkStr=[gk1str,gk2str].filter(Boolean).join(' ');
+    return`<div class="log-row${e.isGKChange?' log-row-gk':''}">
+      <div class="log-dot" style="background:${e.isGKChange?'var(--teal)':dotCol[e.action]||'#9aa3b0'}"></div>
+      <div class="log-t">${e.ph} ${e.t}</div>
+      <div class="log-tm">${e.teamName}</div>
+      <div class="log-num">${e.playerNum&&!e.isGKChange?'#'+e.playerNum:''}</div>
+      <div class="log-ev">${e.action}</div>
+      <div class="log-score">${scoreStr}</div>
+      <div class="log-gk">${gkStr||'—'}</div>
+    </div>`;
+  }).join('');
+}
+
+// Stats
+function updateStats(){
+  const t1=n1(),t2=n2();
+  setEl('st-name1',t1); setEl('st-name2',t2);
+
+  const g1=C['1goal'],w1=C['1woff'],sv1=C['1saved'],tot1=g1+w1+sv1;
+  const g2=C['2goal'],w2=C['2woff'],sv2=C['2saved'],tot2=g2+w2+sv2;
+  const m1=C['1step']+C['1ofoul']+C['1pass']+C['1drib']+C['1kick']+C['1bsteal'];
+  const m2=C['2step']+C['2ofoul']+C['2pass']+C['2drib']+C['2kick']+C['2bsteal'];
+  const atk1=tot1+m1, atk2=tot2+m2;
+
+  // 得点
+  setEl('st-sA',sA); setEl('st-sB',sB);
+
+  // GKセーブ率（チームA GK はチームBのシュートを守る）
+  const gkA_den=g2+sv2, gkB_den=g1+sv1;
+  setEl('gk-rate1', gkA_den?Math.round(sv2/gkA_den*100)+'%':'—');
+  setEl('gk-rate2', gkB_den?Math.round(sv1/gkB_den*100)+'%':'—');
+  setEl('gk-detail1-sv', sv2); setEl('gk-detail2-sv', sv1);
+  setEl('gk-detail1-gl', g2);  setEl('gk-detail2-gl', g1);
+  setEl('gk-now1', currentGK[1]?'#'+currentGK[1]:'—');
+  setEl('gk-now2', currentGK[2]?'#'+currentGK[2]:'—');
+
+  // GK別成績（左=チームA、右=チームB）
+  function renderGKCol(colId, team){
+    const col=document.getElementById(colId);
+    if(!col)return;
+    let html='';
+    GK_NUMS.forEach(num=>{
+      const st=gkStats[team+'_'+num]||{saves:0,goals:0};
+      const den=st.saves+st.goals;
+      const rate=den?Math.round(st.saves/den*100)+'%':'—';
+      const isPlaying=currentGK[team]===num;
+      html+=`<div class="st-gk-row${isPlaying?' playing':''}">
+        <div style="display:flex;align-items:center;gap:5px;">
+          <div class="st-gk-num">#${num}</div>
+          ${isPlaying?'<div class="st-gk-badge">出場中</div>':''}
+        </div>
+        <div class="st-gk-stats">
+          <div class="st-gk-stat"><div class="st-gk-sv">${st.saves}</div><div class="st-gk-lbl">セーブ</div></div>
+          <div class="st-gk-stat"><div class="st-gk-gl">${st.goals}</div><div class="st-gk-lbl">失点</div></div>
+          <div class="st-gk-stat"><div class="st-gk-sv">${rate}</div><div class="st-gk-lbl">率</div></div>
+        </div>
+      </div>`;
+    });
+    col.innerHTML=html;
+  }
+  renderGKCol('gkColA',1);
+  renderGKCol('gkColB',2);
+
+  // シュート分析
+  setEl('shots1',tot1); setEl('shots2',tot2);
+  setEl('ssub1','G:'+g1+' 枠:'+w1+' S:'+sv1);
+  setEl('ssub2','G:'+g2+' 枠:'+w2+' S:'+sv2);
+  setEl('rate1', tot1?Math.round(g1/tot1*100)+'%':'—');
+  setEl('rate2', tot2?Math.round(g2/tot2*100)+'%':'—');
+  setEl('rsub1', g1+' / '+tot1+'本'); setEl('rsub2', g2+' / '+tot2+'本');
+  setEl('c17m-st', C['17m']); setEl('c27m-st', C['27m']);
+
+  // 攻撃効率
+  setEl('st1atk', atk1); setEl('st2atk', atk2);
+  setEl('st1srate', atk1?Math.round(sA/atk1*100)+'%':'—');
+  setEl('st2srate', atk2?Math.round(sB/atk2*100)+'%':'—');
+  setEl('st1mrate', atk1?Math.round(m1/atk1*100)+'%':'—');
+  setEl('st2mrate', atk2?Math.round(m2/atk2*100)+'%':'—');
+
+  // ミス分析
+  setEl('st1miss',m1); setEl('st2miss',m2);
+  setEl('st1step',C['1step']);      setEl('st2step',C['2step']);
+  setEl('st1ofoul',C['1ofoul']);    setEl('st2ofoul',C['2ofoul']);
+  setEl('st1pass',C['1pass']);      setEl('st2pass',C['2pass']);
+  setEl('st1drib',C['1drib']);      setEl('st2drib',C['2drib']);
+  setEl('st1kick',C['1kick']);      setEl('st2kick',C['2kick']);
+  setEl('st1bsteal',C['1bsteal']); setEl('st2bsteal',C['2bsteal']);
+
+  // 規律
+  setEl('ds1warn',C['1warn']); setEl('ds2warn',C['2warn']);
+  setEl('ds1excl',C['1excl']); setEl('ds2excl',C['2excl']);
+  setEl('ds1disq',C['1disq']); setEl('ds2disq',C['2disq']);
+  setEl('ds1rep',C['1rep']);   setEl('ds2rep',C['2rep']);
+}
+
+// Settings
+function openSettings(){document.getElementById('setMinutes').value=halfMin;document.getElementById('setName1').value=n1();document.getElementById('setName2').value=n2();document.getElementById('settingsModal').classList.add('open');}
+function closeSettings(){document.getElementById('settingsModal').classList.remove('open');}
+function applySettings(){
+  halfMin=Math.max(1,Math.min(99,parseInt(document.getElementById('setMinutes').value)||30));
+  document.getElementById('name1').value=document.getElementById('setName1').value;
+  document.getElementById('name2').value=document.getElementById('setName2').value;
+  syncNames();resetTimer();closeSettings();
+}
+
+// Tabs
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('view-'+name).classList.add('active');
+  if(name==='save')renderSaveList();
+  if(name==='player')renderPlayerStats();
+}
+
+// Save / Load
+function getSaves(){try{return JSON.parse(localStorage.getItem('hb_saves'))||[];}catch{return[];}}
+function saveData(){
+  const nm=document.getElementById('saveNameInput').value.trim()||n1()+' vs '+n2();
+  const snap={id:Date.now(),name:nm,date:new Date().toLocaleString('ja-JP'),t1:n1(),t2:n2(),sA,sB,C:JSON.parse(JSON.stringify(C)),log:JSON.parse(JSON.stringify(log)),halfMin,period,playerNums:[...playerNums],gkStats:JSON.parse(JSON.stringify(gkStats)),currentGK:JSON.parse(JSON.stringify(currentGK))};
+  const saves=getSaves();saves.unshift(snap);
+  localStorage.setItem('hb_saves',JSON.stringify(saves));
+  showToast('「'+nm+'」を保存しました');
+  document.getElementById('saveNameInput').value='';
+  renderSaveList();
+}
+function loadData(id){
+  const snap=getSaves().find(s=>s.id===id);
+  if(!snap)return;
+  if(!confirm('「'+snap.name+'」を読み込みます。現在のデータは上書きされます。よろしいですか？'))return;
+  document.getElementById('name1').value=snap.t1;
+  document.getElementById('name2').value=snap.t2;
+  sA=snap.sA;sB=snap.sB;
+  document.getElementById('sA').textContent=sA;document.getElementById('sB').textContent=sB;
+  document.getElementById('psA').textContent=sA+'点';document.getElementById('psB').textContent=sB+'点';
+  Object.assign(C,snap.C);
+  log=snap.log||[];
+  halfMin=snap.halfMin||30;
+  period=snap.period||1;
+  playerNums=snap.playerNums||[];
+  if(snap.gkStats)Object.assign(gkStats,snap.gkStats);
+  if(snap.currentGK)Object.assign(currentGK,snap.currentGK);
+  // GKボタンのハイライト復元
+  [1,2].forEach(team=>{
+    const gk=currentGK[team];
+    GK_NUMS.forEach(n=>{
+      const btn=document.getElementById('gk'+team+'-'+n);
+      if(btn)btn.classList.toggle('active',n===gk);
+    });
+    setEl('gk'+team+'-current', gk?'#'+gk+' 出場中':'未選択');
+  });
+  document.getElementById('periodBtn').textContent=period===1?'前半':'後半';
+  KEYS.forEach(k=>{
+    const e1=document.getElementById('c1'+k),e2=document.getElementById('c2'+k);
+    if(e1)e1.textContent=C['1'+k]||0;
+    if(e2)e2.textContent=C['2'+k]||0;
+  });
+  pending=null;selectedNum=null;
+  renderNumList();resetTimer();syncNames();renderLog();updateStats();updateUndoHint();
+  showToast('「'+snap.name+'」を読み込みました');
+  switchTab('actions',document.querySelectorAll('.tab')[0]);
+  updateNumPanel();
+}
+function deleteData(id,name){
+  if(!confirm('「'+name+'」を削除しますか？'))return;
+  localStorage.setItem('hb_saves',JSON.stringify(getSaves().filter(s=>s.id!==id)));
+  renderSaveList();showToast('削除しました');
+}
+function renderSaveList(){
+  const saves=getSaves();
+  const list=document.getElementById('saveList');
+  if(!saves.length){list.innerHTML='<div class="save-empty">保存済みデータはありません</div>';return;}
+  list.innerHTML=saves.map(s=>`
+    <div class="save-item" onclick="loadData(${s.id})">
+      <div class="save-item-info">
+        <div class="save-item-name">${s.name}</div>
+        <div class="save-item-date">${s.date}</div>
+      </div>
+      <div class="save-item-score">${s.sA} - ${s.sB}</div>
+      <div class="save-item-del" onclick="event.stopPropagation();deleteData(${s.id},'${s.name.replace(/'/g,"\\'")}')">✕</div>
+    </div>`).join('');
+}
+
+// CSV
+function exportCSV(){
+  const t1=n1(), t2=n2();
+  const g1=C['1goal'],w1=C['1woff'],sv1=C['1saved'],tot1=g1+w1+sv1;
+  const g2=C['2goal'],w2=C['2woff'],sv2=C['2saved'],tot2=g2+w2+sv2;
+  const m1=C['1step']+C['1ofoul']+C['1pass']+C['1drib']+C['1kick']+C['1bsteal'];
+  const m2=C['2step']+C['2ofoul']+C['2pass']+C['2drib']+C['2kick']+C['2bsteal'];
+  const atk1=tot1+m1, atk2=tot2+m2;
+  const gkA_den=g2+sv2, gkB_den=g1+sv1;
+
+  let csv='\uFEFF';
+  csv+='■ 試合結果\n,'+t1+','+t2+'\n得点,'+sA+','+sB+'\n\n';
+  csv+='■ シュート分析\n,'+t1+','+t2+'\n';
+  csv+='総シュート,'+tot1+','+tot2+'\nゴール,'+g1+','+g2+'\n枠外,'+w1+','+w2+'\n被セーブ,'+sv1+','+sv2+'\n7mTH獲得,'+C['17m']+','+C['27m']+'\n';
+  csv+='シュート決定率,'+(tot1?Math.round(g1/tot1*100)+'%':'—')+','+(tot2?Math.round(g2/tot2*100)+'%':'—')+'\n\n';
+  csv+='■ GKセーブ率\n,'+t1+' GK,'+t2+' GK\n';
+  csv+='セーブ率,'+(gkA_den?Math.round(sv2/gkA_den*100)+'%':'—')+','+(gkB_den?Math.round(sv1/gkB_den*100)+'%':'—')+'\nセーブ数,'+sv2+','+sv1+'\n失点,'+g2+','+g1+'\n\n';
+  csv+='■ GK別成績\nチーム,背番号,セーブ,失点,セーブ率\n';
+  [1,2].forEach(team=>{
+    const tname=team===1?t1:t2;
+    GK_NUMS.forEach(num=>{
+      const st=gkStats[team+'_'+num]||{saves:0,goals:0};
+      const den=st.saves+st.goals;
+      csv+=tname+',#'+num+','+st.saves+','+st.goals+','+(den?Math.round(st.saves/den*100)+'%':'—')+'\n';
+    });
+  });
+  csv+='\n';
+  csv+='■ ミス分析\n,'+t1+','+t2+'\n';
+  csv+='ステップ,'+C['1step']+','+C['2step']+'\nOFファール,'+C['1ofoul']+','+C['2ofoul']+'\nパスミス,'+C['1pass']+','+C['2pass']+'\nドリブルミス,'+C['1drib']+','+C['2drib']+'\nキック,'+C['1kick']+','+C['2kick']+'\n被スティール,'+C['1bsteal']+','+C['2bsteal']+'\nミス合計,'+m1+','+m2+'\n\n';
+  csv+='■ 攻撃効率\n,'+t1+','+t2+'\n攻撃回数,'+atk1+','+atk2+'\nミス率,'+(atk1?Math.round(m1/atk1*100)+'%':'—')+','+(atk2?Math.round(m2/atk2*100)+'%':'—')+'\n\n';
+  csv+='■ 規律\n,'+t1+','+t2+'\n警告,'+C['1warn']+','+C['2warn']+'\n退場（2分）,'+C['1excl']+','+C['2excl']+'\n失格,'+C['1disq']+','+C['2disq']+'\n報告書,'+C['1rep']+','+C['2rep']+'\n\n';
+  csv+='■ イベントログ\n時間,ハーフ,チーム,背番号,アクション\n';
+  [...log].reverse().forEach(e=>{csv+=e.t+','+e.ph+','+e.teamName+','+(e.playerNum||'')+','+e.action+'\n';});
+
+  const fileName='handball_'+t1+'_vs_'+t2+'.csv';
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+
+  // iPad/iPhone Safari: Web Share API でファイル共有
+  if(navigator.share && navigator.canShare){
+    const file=new File([blob], fileName, {type:'text/csv'});
+    if(navigator.canShare({files:[file]})){
+      navigator.share({files:[file], title:fileName})
+        .then(()=>showToast('共有しました'))
+        .catch(()=>csvFallback(blob,fileName));
+      return;
+    }
+  }
+  csvFallback(blob, fileName);
+}
+
+function csvFallback(blob, fileName){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=fileName;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  showToast('CSVをダウンロードしました');
+}
+
+// ── 個人成績 ──
+const PLAYER_COLS=[
+  {key:'ゴール',      label:'G',    cls:'goal-val'},
+  {key:'枠外',        label:'枠',   cls:'miss-val'},
+  {key:'被セーブ',    label:'S',    cls:'miss-val'},
+  {key:'7mTH獲得',    label:'7m',   cls:'teal-val'},
+  {key:'ステップ',    label:'ST',   cls:'miss-val'},
+  {key:'オフェンシブファール', label:'OF', cls:'miss-val'},
+  {key:'パスミス',    label:'PA',   cls:'miss-val'},
+  {key:'ドリブルミス',label:'DR',   cls:'miss-val'},
+  {key:'キック',      label:'KI',   cls:'miss-val'},
+  {key:'被スティール',label:'BS',   cls:'miss-val'},
+  {key:'警告',        label:'警',   cls:'warn-val'},
+  {key:'退場',        label:'退',   cls:'warn-val'},
+];
+
+function buildPlayerStats(){
+  // {team: {num: {action: count}}}
+  const ps={1:{}, 2:{}};
+  playerNums.forEach(n=>{ps[1][n]={};ps[2][n]={};});
+  log.forEach(e=>{
+    if(e.isGKChange||!e.playerNum)return;
+    const t=e.team, num=String(e.playerNum);
+    if(!ps[t][num])ps[t][num]={};
+    ps[t][num][e.action]=(ps[t][num][e.action]||0)+1;
+  });
+  return ps;
+}
+
+function renderPlayerTable(tableId, team, ps){
+  const table=document.getElementById(tableId);
+  if(!table)return;
+  const t=team;
+  // header
+  let html='<thead><tr><th>#</th>';
+  PLAYER_COLS.forEach(c=>{html+=`<th>${c.label}</th>`;});
+  html+='</tr></thead><tbody>';
+  // rows
+  playerNums.forEach(num=>{
+    const isGK=GK_NUMS.includes(parseInt(num));
+    const data=ps[t][num]||{};
+    html+=`<tr${isGK?' class="gk-row"':''}>`;
+    html+=`<td>${num}${isGK?'<span style="font-size:7px;color:var(--teal)">GK</span>':''}</td>`;
+    PLAYER_COLS.forEach(c=>{
+      const v=data[c.key]||0;
+      const cls=v>0?c.cls:'';
+      html+=`<td class="${cls}">${v||'—'}</td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</tbody>';
+  table.innerHTML=html;
+}
+
+function renderPlayerStats(){
+  const ps=buildPlayerStats();
+  setEl('ph-team1',n1()); setEl('ph-team2',n2());
+  renderPlayerTable('playerTableA',1,ps);
+  renderPlayerTable('playerTableB',2,ps);
+}
+function autoSave(){
+  try{
+    const snap={t1:n1(),t2:n2(),sA,sB,
+      C:JSON.parse(JSON.stringify(C)),
+      log:JSON.parse(JSON.stringify(log)),
+      halfMin,period,playerNums:[...playerNums],
+      gkStats:JSON.parse(JSON.stringify(gkStats)),
+      currentGK:JSON.parse(JSON.stringify(currentGK)),
+      savedAt:new Date().toLocaleString('ja-JP')};
+    localStorage.setItem('hb_autosave',JSON.stringify(snap));
+  }catch(e){}
+}
+
+function restoreAutoSave(){
+  try{
+    const raw=localStorage.getItem('hb_autosave');
+    if(!raw)return;
+    const snap=JSON.parse(raw);
+    if(!snap||!snap.log||snap.log.length===0)return;
+    if(!confirm('前回の試合データが見つかりました（'+snap.savedAt+'）\n復元しますか？')){
+      localStorage.removeItem('hb_autosave');return;
+    }
+    document.getElementById('name1').value=snap.t1;
+    document.getElementById('name2').value=snap.t2;
+    sA=snap.sA;sB=snap.sB;
+    document.getElementById('sA').textContent=sA;document.getElementById('sB').textContent=sB;
+    document.getElementById('psA').textContent=sA+'点';document.getElementById('psB').textContent=sB+'点';
+    Object.assign(C,snap.C);
+    log=snap.log||[];
+    halfMin=snap.halfMin||30;
+    period=snap.period||1;
+    playerNums=snap.playerNums||[];
+    if(snap.gkStats)Object.assign(gkStats,snap.gkStats);
+    if(snap.currentGK)Object.assign(currentGK,snap.currentGK);
+    document.getElementById('periodBtn').textContent=period===1?'前半':'後半';
+    KEYS.forEach(k=>{
+      const e1=document.getElementById('c1'+k),e2=document.getElementById('c2'+k);
+      if(e1)e1.textContent=C['1'+k]||0;
+      if(e2)e2.textContent=C['2'+k]||0;
+    });
+    // GKボタンのハイライト復元
+    [1,2].forEach(team=>{
+      const gk=currentGK[team];
+      GK_NUMS.forEach(n=>{
+        const btn=document.getElementById('gk'+team+'-'+n);
+        if(btn)btn.classList.toggle('active',n===gk);
+      });
+      setEl('gk'+team+'-current', gk?'#'+gk+' 出場中':'未選択');
+    });
+    renderNumList();resetTimer();syncNames();renderLog();updateStats();updateUndoHint();updateNumPanel();
+    showToast('前回のデータを復元しました');
+  }catch(e){}
+}
+
+// ── 5分ごとの保存リマインダー ──
+setInterval(()=>{
+  if(log.length>0) showToast('💾 保存を忘れずに！（保存タブから保存できます）');
+}, 5*60*1000);
+
+// ── ページを閉じるときの警告 ──
+window.addEventListener('beforeunload', e=>{
+  if(log.length>0){
+    e.preventDefault();
+    e.returnValue='試合データが保存されていない可能性があります。';
+  }
+});
+
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._to);t._to=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+['settingsModal','numModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+});
+document.getElementById('numInput').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayerNum();});
+renderNumList();
+updateNumPanel();
+restoreAutoSave();
+</script>
+</body>
+</html>
